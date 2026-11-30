@@ -24,7 +24,8 @@ foreach ($variant in 'lite', 'standard', 'full') {
         $manifest = Get-Content -LiteralPath (Join-Path $runtime 'ready.json') -Raw | ConvertFrom-Json
         $expected += @('runtimes/ready.json', "runtimes/jvm/$($manifest.jvm)/bundle.json",
             "runtimes/jvm/$($manifest.jvm)/jre/bin/java.exe", "runtimes/jvm/native/$($manifest.guard)/bundle.json",
-            "runtimes/python/$($manifest.python)/bundle.json", "runtimes/python/$($manifest.python)/python.exe")
+            "runtimes/python/$($manifest.python)/bundle.json", "runtimes/python/$($manifest.python)/python.exe",
+            'runtimes/node/bundle.json', 'runtimes/node/node.exe', 'runtimes/node/LICENSE')
         if ($variant -eq 'standard') {
             $expected += @('runtimes/standard', "runtimes/jvm/$($manifest.jvm)/jre/legal/java.base/LICENSE")
         } else {

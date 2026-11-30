@@ -29,6 +29,16 @@ class _Paths extends PathProviderPlatform {
   Future<String?> getApplicationSupportPath() async => root;
 }
 
+Future<void> _checkBundledNode(Directory runtimes) async {
+  final node = await Process.run('${runtimes.path}/node/node.exe', [
+    '--eval',
+    'process.stdout.write(process.version)',
+  ]);
+  expect(node.exitCode, 0);
+  expect(node.stdout, startsWith('v22.'));
+  expect(File('${runtimes.path}/node/LICENSE').lengthSync(), greaterThan(0));
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test(
@@ -41,6 +51,7 @@ void main() {
         await HttpOverrides.runZoned(() async {
           final source = Directory('assets/windows-runtimes').absolute;
           await BundledRuntime.initialize(temp.path, bundleRoot: source);
+          await _checkBundledNode(source);
           expect(await JvmRuntime.instance.installed(refresh: true), isTrue);
           await JvmRuntime.instance.ensureInstalled();
           final java = await Process.run(
@@ -85,6 +96,7 @@ void main() {
       );
       await HttpOverrides.runZoned(() async {
         await BundledRuntime.initialize(support.path, bundleRoot: standard);
+        await _checkBundledNode(standard);
       }, createHttpClient: (_) => _OfflineClient());
       final java = await Process.run('${standardJvm.path}/jre/bin/java.exe', [
         '--list-modules',

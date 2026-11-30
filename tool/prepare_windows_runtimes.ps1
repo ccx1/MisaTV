@@ -142,7 +142,24 @@ if (-not (Test-Path -LiteralPath (Join-Path $py 'python.exe'))) {
     $zip = Get-Download -Urls @("https://mirrors.huaweicloud.com/python/$pyVersion/python-$pyVersion-embed-amd64.zip", "https://www.python.org/ftp/python/$pyVersion/python-$pyVersion-embed-amd64.zip") -Name "python-$pyVersion-embed-amd64.zip"
     [IO.Compression.ZipFile]::ExtractToDirectory($zip, $py)
 }
-$ready = @{jvm = $jvmVersion; guard = $armVersion; python = $pyVersion}
+$nodeVersion = '22.22.2'
+$nodeName = "node-v$nodeVersion-win-x64.zip"
+$nodeSha256 = '7c93e9d92bf68c07182b471aa187e35ee6cd08ef0f24ab060dfff605fcc1c57c'
+$nodeZip = Get-Download -Urls @("https://nodejs.org/dist/v$nodeVersion/$nodeName", "https://npmmirror.com/mirrors/node/v$nodeVersion/$nodeName") -Name $nodeName -Sha256 $nodeSha256
+$node = Join-Path $output 'node'
+New-Item -ItemType Directory -Force -Path $node | Out-Null
+$archive = [IO.Compression.ZipFile]::OpenRead($nodeZip)
+try {
+    foreach ($name in 'node.exe', 'LICENSE') {
+        $entry = $archive.GetEntry("node-v$nodeVersion-win-x64/$name")
+        if (-not $entry) { throw "Missing Node.js distribution file: $name" }
+        [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path $node $name), $true)
+    }
+} finally { $archive.Dispose() }
+$actualNodeVersion = & (Join-Path $node 'node.exe') --version
+if ($LASTEXITCODE -ne 0 -or $actualNodeVersion -ne "v$nodeVersion") { throw 'Embedded Node.js check failed' }
+Write-Bundle 'node' @('node.exe', 'LICENSE')
+$ready = @{jvm = $jvmVersion; guard = $armVersion; python = $pyVersion; node = $nodeVersion}
 Copy-Item -LiteralPath (Join-Path $repo 'THIRD-PARTY-NOTICES.md') -Destination $output -Force
 if ($Standard) {
     Write-Bundle "python/$pyVersion" @('python.exe', 'python311.dll', 'python311.zip')
@@ -203,4 +220,4 @@ Write-Bundle 'mpv-yaozhi' @($mpvExe.FullName.Substring($mpv.Length + 1).Replace(
 $ready.mpv = (Get-Content -LiteralPath (Join-Path $mpv 'meta.json') -Raw | ConvertFrom-Json).tag
 $ready |
     ConvertTo-Json | Set-Content -LiteralPath (Join-Path $output 'ready.json') -Encoding utf8
-Write-Host "All four runtimes ready: $output"
+Write-Host "Full runtimes ready: $output"
