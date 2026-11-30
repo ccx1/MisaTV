@@ -94,15 +94,8 @@ jobs:
             echo "ANDROID_KEY_PASSWORD=$KEY_PASSWORD"
           } >> "$GITHUB_ENV"
 
-      - name: Trim fonts for TV
-        # TV 版只保留 MiSans-Regular：远看分辨不出字重，省约 26 MB。
-        #
-        # 这一步必须**同时**改 pubspec 声明与删文件，原因见脚本头部注释：
-        #   · 只删文件 → "unable to locate asset entry in pubspec.yaml"
-        #   · 只改 pubspec → assets/fonts/ 整个目录仍被打包，省不到体积
-        #
-        # 具体逻辑放在 tool/trim_fonts_for_tv.py（可在本地直接跑、也能单测），
-        # 避免 workflow 里内联 heredoc 与 YAML 缩进互相干扰（已踩过一次）。
+      - name: Trim fonts and desktop assets for TV
+        # Flutter 从 pubspec 生成资源清单。构建前移除桌面资源及 MiSans 字体。
         run: python3 tool/trim_fonts_for_tv.py
 
       - name: Build TV release APK
