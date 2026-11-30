@@ -33,6 +33,7 @@ JRE 的 `legal/`、Python 的许可、wheels 的 `dist-info/` 与 MPV 原有许�
 | --- | --- | --- |
 | JRE 17（Adoptium Temurin） | JAR / DEX 蜘蛛 | GPL-2.0 with Classpath Exception，<https://adoptium.net/> |
 | dex2jar | DEX → JAR 转换 | Apache-2.0，<https://github.com/pxb1988/dex2jar> |
+| Node.js 22.22.2 | Windows 标准包与完整包的猫源运行时 | MIT 及随附第三方许可，见 `runtimes/node/LICENSE` 与 <https://nodejs.org/> |
 | CPython 3.11 embedded | PY 蜘蛛 | PSF License，<https://www.python.org/> |
 | requests / urllib3 / certifi / charset-normalizer / idna / lxml / beautifulsoup4 / soupsieve / pycryptodome / pyquery / cssselect / chardet / requests-toolbelt / typing-extensions / websocket-client / pywasm | Python 蜘蛛支持库 | 各包原许可（Apache-2.0 / MIT / BSD / MPL / LGPL 等）；准确版本与许可文件保留在随包 `Lib/site-packages/*dist-info/` 中，来源 <https://pypi.org/> |
 | TVBus Go 引擎 `.so` | Android TVBus P2P 直播 | 由用户导入的直播源 `core.so` 在运行期下载；不随仓库/APK 分发，许可与内容由源提供方负责 |

@@ -424,7 +424,11 @@ class SettingsPageState extends State<SettingsPage> {
                                         Icons.file_open_outlined,
                                         size: 17,
                                       ),
-                                      label: const Text('本地 JSON'),
+                                      label: Text(
+                                        _androidSettingsUi
+                                            ? '本地配置目录'
+                                            : '本地 JSON',
+                                      ),
                                     ),
                                     TextButton.icon(
                                       onPressed: () =>
@@ -1889,14 +1893,12 @@ class SettingsPageState extends State<SettingsPage> {
                       collapsible: true,
                       initiallyExpanded: false,
                       trailing: Text(
-                        isWindows
-                            ? 'MPV / Python / JVM / 加固壳 / 字体'
-                            : 'Python（内置）',
+                        isWindows ? '播放器、蜘蛛运行时与字体' : 'Python（内置）',
                         style: theme.textTheme.labelSmall,
                       ),
                       summary: Text(
                         isWindows
-                            ? 'Windows 完整版内置播放器与蜘蛛运行时；标题字体可按需下载'
+                            ? '按当前包型显示随包组件与可下载选项'
                             : 'Python 3.12 随 APK 内置，PY 蜘蛛源可直接使用',
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: theme.colorScheme.onSurface.withValues(

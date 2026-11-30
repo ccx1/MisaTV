@@ -296,7 +296,7 @@ JVM 里的 jar 蜘蛛（自带 OkHttp）与 JS 蜘蛛的 curl 子进程——这
 ### Android 的 Python 运行时（Chaquopy）
 
 Android 10（API 29）起，targetSdk ≥ 29 的应用不能 `exec()` 应用数据目录里的文件
-（Termux 为此长期停在 targetSdk 28），所以 Windows 的「下载 python.exe 再
+（Termux 为此长期停在 targetSdk 28），所以 Windows 的「复制内置 python.exe 再
 `Process.run`」在 Android 上必然失败。Android 端改为 Chaquopy：
 
 - CPython 3.12 与 pip 依赖在构建期打进 APK（`android/app/build.gradle.kts` 的
@@ -361,6 +361,7 @@ jar 系蜘蛛**不读 `ext` 里的网盘凭据**，必须由应用主动落盘�
 `kAppVersion`（`lib/core/app_version.dart`）才弹窗，第四段 fork 修订号参与比较。
 【下载并安装】会优先尝试匹配当前版本和包型的 Windows 差异包。没有匹配的差异包或差异更新失败时，下载同包型的整包并自动安装。没有资产时打开 Release 页面。
 【网盘下载】打开固定的 123 云盘地址。【稍后提醒】会在下次启动时再次检查。
+Android 全功能版和 TV 版分别下载对应 APK，下载完成后可通过系统安装器安装。macOS 和 Linux 只选择本平台的资产，缺少匹配资产时打开发布页。
 仓库没有 Release 时会退回 Release 列表和版本标签。
 
 自动安装的 ZIP 使用 GitHub 资产的 SHA-256 校验。安装脚本解包到安装目录中的暂存区，差异包还需核对基线文件。
@@ -390,7 +391,7 @@ Release 提供 Windows x64 完整包、标准包、轻量包、Android 全功能
 同一版本后续推送运行 Windows 检查及构建，产物可从 Actions 下载，已发布的版本及资产保持原样。
 
 标准包以 `runtimes/standard` 标记包型，裁剪版 JRE 的工作副本放在 `userdata/jvm-standard/`。
-完整包与轻量包继续使用原有的包型判断和工作目录。
+标准包和完整包从 `runtimes/node/node.exe` 启动猫源，轻量包从系统 PATH 查找 Node.js。
 
 ## Windows 渲染与内存
 
@@ -500,7 +501,10 @@ versionCode，并校验 ABI、SHA-256 与签名。
 
 GitHub 资产统一走 `https://gh-proxy.com/`（`ghProxyUrl` / `ghProxyCandidates`），
 直连只作最后兜底；非 GitHub 镜像（华为云 / 清华 / PyPI / Maven）保持原样。
-覆盖 MPV 整合包、JRE / dex2jar、沉浸标题字体、GitHub API 更新检查与更新包下载。
+覆盖 MPV 整合包、沉浸标题字体、GitHub API 更新检查与更新包下载。
+Windows 发布包的 JRE / dex2jar / Maven 宿主库 / Python 依赖 / unidbg 均由
+`tool/prepare_windows_runtimes.ps1` 在构建期放入 `runtime/`；应用首次使用只做本地复制，
+不测速、不联网。下载逻辑仅保留给损坏包或旧版本安装。
 
 Yaozhi MPV：设置项初始化时静默请求 latest release，只有已安装且远端数字版本更高
 时才显示「更新」按钮；不弹窗、不强制、不在启动时提醒。更新先下载/解压到
@@ -633,7 +637,7 @@ OkHttp、JS 蜘蛛的 `req()` 走 curl 子进程，这两条路径看不到。
 
 `lib/services/jar_spider/warmup_plan.dart` + `JarSpiderService.warmUpSite`。
 
-JAR 源的**首次**调用要下载 JRE、做 jar→dex 转换、起 JVM、蜘蛛 `init()` 解挑战，
+JAR 源的**首次**调用要复制随包 JRE、做 jar→dex 转换、起 JVM、蜘蛛 `init()` 解挑战，
 几十秒起步。用户点搜索才开始，第一批结果注定慢——这是「第一次搜索特别慢」的
 主因，耗时档案（见上节）也救不了，因为那时还没有档案。
 
@@ -643,7 +647,7 @@ JAR 源的**首次**调用要下载 JRE、做 jar→dex 转换、起 JVM、蜘�
 - **只预热参与搜索的源**：用户关掉的源不该占启动开销；
 - **按实测耗时升序**：先预热快的，收益最直接；
 - **串行**：同时拉多只 JVM 会互相抢 CPU 与磁盘，反而更慢；
-- **`runtimeReady == false` 时整段跳过**：不静默下载几十 MB 运行时。
+- **`runtimeReady == false` 时整段跳过**：不静默复制或下载几十 MB 运行时。
 
 `warmUpSite` 的三个契约：绝不抛错（失败让真正搜索时重试）、不写健康度（不代表
 用户可见的失败）、按 `key+jar+api` 幂等（同一源只预热一次，失败会解绑以便重试）。
@@ -657,8 +661,8 @@ JAR 源的**首次**调用要下载 JRE、做 jar→dex 转换、起 JVM、蜘�
 
 | 类别 | 典型原因 | 提示方向 |
 | --- | --- | --- |
-| `runtimeMissing` | 没装 JRE / Python / 加固壳支持 | 去设置安装（装了却报缺失 → 提示重装） |
-| `runtimeInstalling` | 运行时正在下载 | 等完成即可 |
+| `runtimeMissing` | JRE / Python / 加固壳支持不可用 | 在设置中准备所需组件 |
+| `runtimeInstalling` | 正在复制 / 准备随包运行时 | 等完成即可 |
 | `sourceBroken` | HTTP 4xx/5xx、脚本语法错、蜘蛛抛错 | 换源 |
 | `network` | 超时、连接失败、证书 | 检查网络与代理 |
 | `needsExt` | 站点缺 ext | 补 ext |

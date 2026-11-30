@@ -104,9 +104,9 @@ MisaTV 启动后会检查更新。GitHub 请求失败时会尝试通过 `gh-prox
 - 解压即用（绿色版）：订阅、历史与运行时会放在软件目录下的 `userdata`，复制整个文件夹即可连数据一起带走；网盘 / 迅雷 / WebDAV 凭据受 Windows DPAPI 保护，换电脑或换用户后需重新登录。
 - 安装目录不可写（如 Program Files）时自动回落到 `%APPDATA%\com.kniephos\MisaTV`。
 - 首次运行请先阅读并同意使用声明，再到「设置」页导入你自己的站源 / 直播源。
-- **轻量包**（`MisaTV-windows-x64-lite.zip`）包含主程序与默认播放器。JVM、加固壳支持、Python 和 Yaozhi MPV 可按需安装。
-- **标准包**（`MisaTV-windows-x64-standard.zip`）按官方 1.3.0 后续随包配置提供裁剪版 JRE 17、dex2jar、JVM 宿主库、加固壳支持和 Python 解释器。Python 第三方库与 Yaozhi MPV 按需安装。
-- **完整包**（`MisaTV-windows-x64.zip`）内置 JVM、加固壳支持、Python 及依赖库和 Yaozhi MPV 整合包，首次启动可离线初始化。
+- **轻量包**（`MisaTV-windows-x64-lite.zip`）包含主程序与默认播放器。JVM、加固壳支持、Python 和 Yaozhi MPV 可按需安装。 猫源使用系统已安装的 Node.js。
+- **标准包**（`MisaTV-windows-x64-standard.zip`）按官方 1.3.0 后续随包配置提供裁剪版 JRE 17、dex2jar、JVM 宿主库、加固壳支持、Python 解释器和 Node.js。Python 第三方库与 Yaozhi MPV 按需安装。
+- **完整包**（`MisaTV-windows-x64.zip`）内置 JVM、加固壳支持、Python 及依赖库、Node.js 和 Yaozhi MPV 整合包，首次启动可离线初始化。
 - Windows 更新提示中点击「下载并安装」，优先下载匹配当前版本和包型的差异包。没有匹配的差异包或差异更新失败时，改用同包型的整包。校验通过后应用会自动退出、覆盖程序文件并重启，保留 `userdata/`。
 
 ## Q&A
