@@ -27,6 +27,10 @@ jobs:
           flutter-version: 3.47.9
           cache: true
 
+      - name: 选择 Xcode 26.3
+        # video_player_avfoundation 通过 macOS 26 SDK 使用 AVFoundation 的 isolation 参数。
+        run: sudo xcode-select --switch /Applications/Xcode_26.3.app/Contents/Developer
+
       - name: 环境信息
         run: |
           flutter --version
