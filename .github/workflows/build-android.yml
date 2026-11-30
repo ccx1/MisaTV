@@ -231,9 +231,10 @@ jobs:
       - name: Verify bundled Android Node.js runtime
         run: |
           apk=build/app/outputs/flutter-apk/app-full-release.apk
+          entries=$(unzip -Z1 "$apk")
           for name in libnode.so libnode_launcher.so libc++_shared.so; do
             entry="lib/arm64-v8a/$name"
-            unzip -l "$apk" | grep -q " $entry$" || {
+            grep -Fxq -- "$entry" <<< "$entries" || {
               echo "::error::APK 缺少 $entry"
               exit 1
             }
@@ -246,7 +247,7 @@ jobs:
             }
           done
           for name in NODE_LICENSE DSH_ANDROID_LICENSE NOTICE.txt; do
-            unzip -l "$apk" | grep -q "assets/flutter_assets/assets/node_runtime/$name$" || {
+            grep -Fxq -- "assets/flutter_assets/assets/node_runtime/$name" <<< "$entries" || {
               echo "::error::APK 缺少 Node 授权文件 $name"
               exit 1
             }
@@ -259,10 +260,15 @@ jobs:
           done
           [ -n "$analyzer" ] || { echo "::error::未找到 apkanalyzer，无法校验 extractNativeLibs"; exit 1; }
           "$analyzer" manifest print "$apk" > /tmp/misatv-manifest.txt
-          grep -q 'extractNativeLibs=true' /tmp/misatv-manifest.txt || {
-            echo "::error::APK 未启用 extractNativeLibs=true，Node 启动器无法执行"
-            exit 1
-          }
+          python3 - /tmp/misatv-manifest.txt <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+
+          app = ET.parse(sys.argv[1]).find("application")
+          attr = "{http://schemas.android.com/apk/res/android}extractNativeLibs"
+          if app is None or app.get(attr) != "true":
+              sys.exit("::error::APK 未启用 extractNativeLibs=true，Node 启动器无法执行")
+          PY
           echo "Android Node.js 运行时及授权文件校验通过"
 
       # Chaquopy 没生效时 PY 蜘蛛会在运行时提示「内置运行库缺失」，

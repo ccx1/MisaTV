@@ -125,6 +125,8 @@ android {
 
     packaging {
         jniLibs {
+            // 保留随包版本的原始字节，供发布时核对已验证的 Node 运行库。
+            keepDebugSymbols += "**/arm64-v8a/libc++_shared.so"
             // Node 启动器必须由系统解压到 nativeLibraryDir 后执行；
             // Android 10+ 不允许 exec 应用数据目录里的文件。
             useLegacyPackaging = true

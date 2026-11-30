@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TV 精简版：把字体裁到只剩 MiSans-Regular。
+"""为 TV 精简版移除 MiSans 字体和桌面资源声明。
 
 为什么需要这个脚本（而不是在 workflow 里内联 sed / python）：
   1. **只删字体文件不改 pubspec 会直接构建失败**：
@@ -29,10 +29,11 @@ KEEP_WEIGHT = None
 KEEP_FILE = None
 FONT_DIR = os.path.join("assets", "fonts")
 PUBSPEC = "pubspec.yaml"
+DESKTOP_ASSET = re.compile(r"^ +-[ ]+assets/(?:jvm|aria2)(?:/[^\n ]*)?[ ]*\n", re.M)
 
 
 def trim_pubspec() -> tuple[int, list[str]]:
-    """从 pubspec 的 fonts 段移除除 KEEP_WEIGHT 之外的 MiSans 条目。
+    """从 pubspec 移除桌面资源和除 KEEP_WEIGHT 之外的 MiSans 条目。
 
     返回 (保留条数, 被移除的条目描述)。找不到任何可裁剪条目时抛错 ——
     那说明 pubspec 结构变了，脚本需要跟着改，不能静默跳过（否则构建会用
@@ -76,6 +77,7 @@ def trim_pubspec() -> tuple[int, list[str]]:
             out,
         )
 
+    out = DESKTOP_ASSET.sub("", out)
     with open(PUBSPEC, "w", encoding="utf-8", newline="") as f:
         f.write(out)
 
@@ -83,7 +85,7 @@ def trim_pubspec() -> tuple[int, list[str]]:
 
 
 def trim_files() -> list[str]:
-    """删掉除 MiSans-Regular 之外的 MiSans 字体文件。"""
+    """删掉 TV 版不使用的 MiSans 字体文件。"""
     if not os.path.isdir(FONT_DIR):
         print(f"错误：找不到 {FONT_DIR}", file=sys.stderr)
         raise SystemExit(1)
