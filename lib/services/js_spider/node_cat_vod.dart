@@ -55,7 +55,7 @@ String nodeCatErrorDetail(String body, String error) {
 /// 交给随包 Node，通过 stdio JSON 协议调用 bundle 内的 Fastify `inject()`，
 /// 不监听本地端口，也不把账号密码写进订阅配置。
 ///
-/// Windows 使用随包 node.exe；普通 Android（ARM64 / Android 10+）使用 APK
+/// Windows / macOS 使用随包 Node；普通 Android（ARM64 / Android 10+）使用 APK
 /// 内解压到 nativeLibraryDir 的 Node 启动器；TV 包不包含该运行时。
 class NodeCatVodService {
   NodeCatVodService._({required this.rootOverride, required this.nodeOverride});
@@ -318,15 +318,16 @@ class NodeCatVodService {
         throw SourceException('当前 APK 未包含安卓 Node 猫源支持，请更新或重装');
       }
     }
-    if (Platform.isWindows) {
-      final bundled = File(
-        p.join(BundledRuntime.root.path, 'node', 'node.exe'),
-      );
-      if (bundled.existsSync()) {
-        return (
-          executable: bundled.path,
-          environment: const <String, String>{},
-        );
+    final forkNode = Directory(p.join(BundledRuntime.root.path, 'node'));
+    final bundled = Platform.isWindows && forkNode.existsSync()
+        ? forkNode
+        : BundledRuntime.locate('node');
+    if (bundled != null) {
+      for (final name in ['node.exe', 'bin/node.exe', 'node', 'bin/node']) {
+        final file = File(p.join(bundled.path, name));
+        if (file.existsSync()) {
+          return (executable: file.path, environment: const <String, String>{});
+        }
       }
     }
     for (final candidate in [

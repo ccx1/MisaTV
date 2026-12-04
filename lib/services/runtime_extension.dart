@@ -44,8 +44,12 @@ extension RuntimeExtensionInfo on RuntimeExtension {
     RuntimeExtension.python =>
       !kIsWeb &&
           (defaultTargetPlatform == TargetPlatform.windows ||
+              defaultTargetPlatform == TargetPlatform.macOS ||
               defaultTargetPlatform == TargetPlatform.android),
-    _ => !kIsWeb && defaultTargetPlatform == TargetPlatform.windows,
+    _ =>
+      !kIsWeb &&
+          (defaultTargetPlatform == TargetPlatform.windows ||
+              defaultTargetPlatform == TargetPlatform.macOS),
   };
 
   Future<bool> installed() async {

@@ -110,12 +110,7 @@ void main() {
 
   test('多仓默认预览可展开，取消不落盘，确认复用快照且保留各仓 JAR', () async {
     http.responses[root] = jsonEncode({
-      'urls': [
-        {'name': 'A', 'url': './a.json'},
-        {'name': '失效线路', 'url': './gone.json'},
-        {'name': 'B', 'url': './b.json'},
-        {'name': '空线路', 'url': './empty.json'},
-      ],
+      'urls': ['./a.json', './gone.json', './b.json', './empty.json'],
     });
     http.responses['https://example.test/TVBox/a.json'] = _site('A');
     http.responses['https://example.test/TVBox/b.json'] = _site('B');
@@ -171,12 +166,16 @@ void main() {
 
   test('全部失效或为空时不写入，不覆盖已有订阅', () async {
     final imported = await app.importFromJson(_site('Original'));
-    http.responses[root] = '{"urls":[{"name":"空仓","url":"./empty.json"}]}';
+    http.responses[root] = '{"urls":["./empty.json"]}';
     http.responses['https://example.test/TVBox/empty.json'] = '{"sites":[]}';
     await expectLater(
       app.previewImportFromUrl(root),
       throwsA(
-        isA<AppException>().having((e) => e.message, 'message', contains('空仓')),
+        isA<AppException>().having(
+          (e) => e.message,
+          'message',
+          contains('empty.json'),
+        ),
       ),
     );
     expect(app.profiles.single.rawJson, imported.profile.rawJson);

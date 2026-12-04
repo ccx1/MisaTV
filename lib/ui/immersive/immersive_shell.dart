@@ -7,10 +7,10 @@ import 'package:flutter/services.dart';
 import '../../app.dart';
 import '../../core/app_variant.dart';
 import '../../core/platform/window_service.dart';
+import '../pages/features_page.dart';
 import '../pages/settings_page.dart';
-import 'immersive_favorites_page.dart';
-import 'immersive_history_page.dart';
 import 'immersive_home_page.dart';
+import 'immersive_library_page.dart';
 import 'immersive_live_page.dart';
 import 'immersive_metrics.dart';
 import 'immersive_search_page.dart';
@@ -52,8 +52,10 @@ class _ImmersiveShellState extends State<ImmersiveShell> {
     (icon: Icons.home_rounded, label: '首页'),
     (icon: Icons.search_rounded, label: '搜索'),
     (icon: Icons.live_tv_rounded, label: '直播'),
-    (icon: Icons.history_rounded, label: '历史'),
-    (icon: Icons.favorite_rounded, label: '收藏'),
+    // 历史与收藏合并成「追片」：两者是同一件事的两面（看过的 / 想看的）。
+    (icon: Icons.video_library_rounded, label: '追片'),
+    // 功能：一次设置、长期生效的开关（如内容过滤）。
+    (icon: Icons.widgets_rounded, label: '功能'),
     (icon: Icons.settings_rounded, label: '设置'),
   ];
 
@@ -80,9 +82,14 @@ class _ImmersiveShellState extends State<ImmersiveShell> {
   void _restoreOrientation() {
     if (!_landscapeApplied) return;
     _landscapeApplied = false;
-    unawaited(
-      SystemChrome.setPreferredOrientations(const <DeviceOrientation>[]),
-    );
+    // TV 版**不解除**横屏锁定：那个包整个 UI 只有横屏形态，解除后设备默认
+    // 竖屏会漏进来（调试机 / 手机跑 TV 包都能复现），表现为退出播放器后整页
+    // 竖过来。它也没有「退出沉浸」的入口，不需要还原给系统。
+    if (!kMisaTv) {
+      unawaited(
+        SystemChrome.setPreferredOrientations(const <DeviceOrientation>[]),
+      );
+    }
     unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
   }
 
@@ -213,7 +220,7 @@ class _ImmersiveShellState extends State<ImmersiveShell> {
     });
     _tabNodes[index].requestFocus();
     _showChrome();
-    if (index == 4) unawaited(AppScope.of(context).checkFavoriteUpdates());
+    // 收藏更新检查已下移到 ImmersiveLibraryPage.initState。
   }
 
   Widget _pageAt(BuildContext context, int index) {
@@ -222,8 +229,12 @@ class _ImmersiveShellState extends State<ImmersiveShell> {
       0 => const ImmersiveHomePage(),
       1 => const ImmersiveSearchPage(),
       2 => const ImmersiveLivePage(),
-      3 => const ImmersiveHistoryPage(),
-      4 => const ImmersiveFavoritesPage(),
+      3 => const ImmersiveLibraryPage(),
+      // 功能页与设置页一样用常规页面：它是表单式的开关列表，
+      4 => Padding(
+        padding: EdgeInsets.only(top: ImmersiveMetrics.of(context).contentTop),
+        child: const FeaturesPage(),
+      ),
       _ => Padding(
         padding: EdgeInsets.only(top: ImmersiveMetrics.of(context).contentTop),
         child: SettingsPage(key: _settingsKey),
