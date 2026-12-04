@@ -13,11 +13,11 @@ import 'jvm_runtime.dart';
 
 /// 加固壳（Guard / DexNative）支持：ARM 原生桥运行期。
 ///
-/// 只用于**首次解包**：unidbg 在 Windows x64 上执行 jar 内的 AArch64 / ARM32 `.so`，
-/// 把壳里加密的 payload 解密成普通 jar 并缓存；之后所有调用改走 shell-shim
-/// 纯 Java 快路径，不再启动模拟器。
+/// 只用于**首次解包**：unidbg 在 Windows x64 / macOS arm64 上执行 jar 内的
+/// AArch64 / ARM32 `.so`，把壳里加密的 payload 解密成普通 jar 并缓存；之后所有调用改走
+/// shell-shim 纯 Java 快路径，不再启动模拟器。
 ///
-/// 运行期 = unidbg 0.9.9 + ASM 等 18 个 Maven 包（约 39 MB），按需下载。
+/// 运行期使用 unidbg 0.9.9 与 Maven 依赖。Windows 标准包和完整包已内置。
 class ArmBridgeRuntime {
   ArmBridgeRuntime._();
   static final instance = ArmBridgeRuntime._();
@@ -61,11 +61,20 @@ class ArmBridgeRuntime {
   Future<Directory> _dir() async {
     final cached = _cachedDir;
     if (cached != null) return cached;
-    final support = await getApplicationSupportDirectory();
-    final dir = Directory(p.join(support.path, 'jvm', 'native', version));
+    // 安装目录可写时直连随包 unidbg，不写副本。
+    final bundled = BundledRuntime.directMode
+        ? BundledRuntime.locate('unidbg')
+        : null;
+    final dir = bundled ?? await _copyDir();
     await BundledRuntime.restore('jvm/native/$version', dir);
     _cachedDir = dir;
     return dir;
+  }
+
+  /// userdata 里的工作副本目录（只读安装目录 / macOS 用）。
+  Future<Directory> _copyDir() async {
+    final support = await getApplicationSupportDirectory();
+    return Directory(p.join(support.path, 'jvm', 'native', version));
   }
 
   /// 是否正在下载 / 安装（源调用据此避免重复弹窗）。
@@ -113,7 +122,8 @@ class ArmBridgeRuntime {
   }
 
   Future<void> remove() async {
-    final dir = await _dir();
+    // 只删 userdata 副本；直连模式下随包目录属于安装包，不能删。
+    final dir = await _copyDir();
     try {
       if (dir.existsSync()) dir.deleteSync(recursive: true);
     } catch (_) {
@@ -122,9 +132,16 @@ class ArmBridgeRuntime {
     _cachedInstalled = null;
   }
 
+  @visibleForTesting
+  void debugReset() {
+    _cachedDir = null;
+    _cachedInstalled = null;
+    _installing = null;
+  }
+
   Future<Directory> _install() async {
-    if (!Platform.isWindows) {
-      throw StateError('加固壳支持目前仅支持 Windows');
+    if (!Platform.isWindows && !Platform.isMacOS) {
+      throw StateError('加固壳支持目前仅支持 Windows 与 macOS');
     }
     // 桥本体随 JVM 运行时安装写入 shims；没有它 ARM 运行期没有意义。
     await JvmRuntime.instance.ensureInstalled();
@@ -135,6 +152,22 @@ class ArmBridgeRuntime {
     final http = RuntimeFetch.newClient();
     AppLog.i('arm-bridge', '开始安装加固壳运行时 → ${dir.path}');
     try {
+      // 随包 unidbg（<exe>/runtime/unidbg）优先；下面的循环本来就会跳过已存在的 jar。
+      BundledRuntime.seed('unidbg', dir);
+      final missing = [
+        for (final rel in _jarPaths)
+          if (!File(p.join(dir.path, rel.split('/').last)).existsSync() ||
+              File(p.join(dir.path, rel.split('/').last)).lengthSync() <= 1024)
+            rel,
+      ];
+      // 正常发布包的 18 个 jar 已全部随包复制，直接跳过测速和网络。
+      if (missing.isEmpty) {
+        _cachedInstalled = null;
+        if (!await installed()) throw StateError('加固壳运行时安装不完整');
+        AppLog.i('arm-bridge', '加固壳运行时已就绪（随包）');
+        _setProgress('加固壳支持已就绪', 1);
+        return dir;
+      }
       final bases = await _rankedBases();
       var done = 0;
       for (final rel in _jarPaths) {

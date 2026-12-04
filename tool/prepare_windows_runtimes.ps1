@@ -49,7 +49,9 @@ function Get-Download([string[]]$Urls, [string]$Name, [string]$Sha256 = '') {
 
 function Get-SourceVersion([string]$Path) {
     $text = Get-Content -LiteralPath (Join-Path $repo $Path) -Raw
-    return [regex]::Match($text, "static const version = '([^']+)'").Groups[1].Value
+    $version = [regex]::Match($text, "static const (?:windowsVersion|version) = '([^']+)'")
+    if (!$version.Success) { throw "Missing Windows runtime version in $Path" }
+    return $version.Groups[1].Value
 }
 
 function Write-Bundle([string]$Relative, [string[]]$Required) {

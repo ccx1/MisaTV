@@ -317,8 +317,8 @@ void main() {
         Directory(p.join(support.path, 'local_pkgs'))
             .listSync()
             .whereType<Directory>()
-            .map((dir) => dir.path),
-        [target.path],
+            .map((dir) => dir.resolveSymbolicLinksSync()),
+        [target.resolveSymbolicLinksSync()],
       );
     });
 

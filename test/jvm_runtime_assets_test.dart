@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kniephos/services/jvm/jvm_runtime.dart';
+import 'package:path/path.dart' as p;
 
 class _JvmBundle extends CachingAssetBundle {
   final assets = <String, ByteData>{};
@@ -44,9 +45,11 @@ void main() {
     for (final name in ['jre/bin', 'd2j', 'libs', 'shims']) {
       Directory('${directory.path}/$name').createSync(recursive: true);
     }
-    File('${directory.path}/jre/bin/java.exe').writeAsBytesSync([1]);
+    final java = File(
+      p.join(directory.path, 'jre', JvmRuntime.javaRelativePath),
+    )..writeAsBytesSync([1]);
     expect(await runtime.installed(refresh: true), isTrue);
-    File('${directory.path}/jre/bin/java.exe').deleteSync();
+    java.deleteSync();
     expect(await runtime.installed(refresh: true), isFalse);
   });
 
