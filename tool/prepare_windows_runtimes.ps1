@@ -203,7 +203,14 @@ Write-Bundle "python/$pyVersion" @('python.exe', 'python311.dll', 'python311.zip
 
 if (-not (Test-Path -LiteralPath (Join-Path $mpv 'meta.json'))) {
     New-Item -ItemType Directory -Force -Path $mpv | Out-Null
-    $release = Invoke-RestMethod -Uri 'https://api.github.com/repos/Yaozhil/mpv-Yaozhi/releases/latest' -TimeoutSec 60
+    $githubHeaders = @{ Accept = 'application/vnd.github+json' }
+    if ($env:GH_TOKEN) {
+        $githubHeaders.Authorization = "Bearer $env:GH_TOKEN"
+    }
+    $release = Invoke-RestMethod `
+        -Uri 'https://api.github.com/repos/Yaozhil/mpv-Yaozhi/releases/latest' `
+        -Headers $githubHeaders `
+        -TimeoutSec 60
     $asset = $release.assets | Where-Object { $_.name -match '\.(7z|zip)$' } | Sort-Object size -Descending | Select-Object -First 1
     if (-not $asset) { throw 'No Yaozhi MPV archive in latest release' }
     $digest = if ($asset.digest -match '^sha256:(.+)$') { $Matches[1] } else { '' }
